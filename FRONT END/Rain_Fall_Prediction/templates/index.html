@@ -1,0 +1,187 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rainfall Prediction Dashboard</title>
+  <link href="{% static 'layout/styles/fontawesome-free/css/fontawesome-all.min.css' %}" rel="stylesheet">
+  <link href="{% static 'css/app.css' %}" rel="stylesheet">
+</head>
+<body id="top">
+  <div class="sky-bg" aria-hidden="true"></div>
+
+  <div class="page-wrap">
+    <div class="container">
+      <header class="card topbar">
+        <div>
+          <h1 class="brand"><i class="fas fa-cloud-rain"></i> Rainfall Prediction Hub</h1>
+          <p class="muted">Welcome back, <strong>{{ request.user.username }}</strong> — forecast tomorrow's weather with ML models.</p>
+        </div>
+        <div class="topbar-actions">
+          <button id="themeToggle" class="btn btn-outline" type="button" aria-label="Toggle theme">
+            <i class="fas fa-moon" id="themeIcon"></i> Theme
+          </button>
+          <a class="btn btn-outline" href="{% url 'logout' %}"><i class="fas fa-sign-out-alt"></i> Logout</a>
+        </div>
+      </header>
+
+      <section class="card hero">
+        <h2>Next-day Rainfall Forecast</h2>
+        <p class="muted">Select a data row and algorithm to predict whether it will rain tomorrow. Your recent predictions are saved locally for quick reference.</p>
+        <div class="tech-row">
+          <span class="tech"><i class="fas fa-shield-alt"></i> Secure Session</span>
+          <span class="tech"><i class="fas fa-tree"></i> Random Forest First</span>
+          <span class="tech"><i class="fas fa-brain"></i> ML Powered</span>
+          <span class="tech"><i class="fas fa-bolt"></i> Instant Results</span>
+        </div>
+        <div class="stats">
+          <div class="stat"><strong id="totalPredictions">0</strong><span class="muted">Predictions</span></div>
+          <div class="stat"><strong>3</strong><span class="muted">ML Models</span></div>
+          <div class="stat"><strong>2000</strong><span class="muted">Data Rows</span></div>
+          <div class="stat"><strong>24/7</strong><span class="muted">Access</span></div>
+        </div>
+      </section>
+
+      <div class="layout">
+        <article class="card">
+          <h3 class="section-title"><i class="fas fa-magic"></i> Predict Rainfall</h3>
+          <form action="{% url 'output' %}" method="POST" id="predictForm">
+            {% csrf_token %}
+            <div class="quick-row">
+              <button class="quick-btn" type="button" data-row="10">Row 10</button>
+              <button class="quick-btn" type="button" data-row="100">Row 100</button>
+              <button class="quick-btn" type="button" data-row="500">Row 500</button>
+            </div>
+            <div class="form-group">
+              <label for="row">Data Row ID</label>
+              <input id="row" type="number" name="row" min="0" max="1999" placeholder="Enter row id (0 – 1999)" required>
+            </div>
+            <div class="form-group">
+              <label for="algo">Algorithm</label>
+              <select id="algo" name="algo" required>
+                <option value="rf" selected>Random Forest (Recommended)</option>
+                <option value="log">Logistic Regression</option>
+                <option value="dt">Decision Tree</option>
+              </select>
+            </div>
+            <button class="btn" type="submit"><i class="fas fa-cloud-sun-rain"></i> Run Prediction</button>
+            <div id="predictLoading" class="loading"><span class="spinner"></span>Analyzing weather patterns…</div>
+          </form>
+
+          <h4 style="margin-top:24px; margin-bottom:12px;">Recent Requests</h4>
+          <ul id="historyList" class="history"></ul>
+          <div class="history-actions">
+            <span class="badge">Saved locally</span>
+            <button id="clearHistory" class="btn btn-outline" type="button"><i class="fas fa-trash-alt"></i> Clear History</button>
+          </div>
+        </article>
+
+        <aside class="card">
+          <h3 class="section-title"><i class="fas fa-lightbulb"></i> Model Guide</h3>
+          <p class="muted">Choose the model that fits your use case.</p>
+          <div class="model-grid">
+            <div class="model-card">
+              <div class="model-icon forest"><i class="fas fa-tree"></i></div>
+              <div>
+                <strong>Random Forest</strong>
+                <div class="muted" style="font-size:0.85rem;">Best accuracy — ensemble of trees</div>
+              </div>
+            </div>
+            <div class="model-card">
+              <div class="model-icon logistic"><i class="fas fa-chart-line"></i></div>
+              <div>
+                <strong>Logistic Regression</strong>
+                <div class="muted" style="font-size:0.85rem;">Fast baseline classifier</div>
+              </div>
+            </div>
+            <div class="model-card">
+              <div class="model-icon tree"><i class="fas fa-sitemap"></i></div>
+              <div>
+                <strong>Decision Tree</strong>
+                <div class="muted" style="font-size:0.85rem;">Rule-based split logic</div>
+              </div>
+            </div>
+          </div>
+
+          <h4 style="margin-top:22px; margin-bottom:8px;">Smart Tips</h4>
+          <ul class="tips">
+            <li>Carry an umbrella when rain probability exceeds 50%.</li>
+            <li>Protect outdoor equipment before high-risk forecasts.</li>
+            <li>Compare models using different row IDs for consistency.</li>
+          </ul>
+        </aside>
+      </div>
+
+      <footer class="footer">Rainfall Prediction Hub &mdash; Machine Learning Weather Forecasting</footer>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var themeToggle = document.getElementById("themeToggle");
+      var themeIcon = document.getElementById("themeIcon");
+      var savedTheme = localStorage.getItem("rf_theme");
+
+      function applyTheme(dark) {
+        document.body.classList.toggle("dark", dark);
+        themeIcon.className = dark ? "fas fa-sun" : "fas fa-moon";
+      }
+
+      applyTheme(savedTheme === "dark");
+
+      themeToggle.addEventListener("click", function () {
+        var dark = !document.body.classList.contains("dark");
+        applyTheme(dark);
+        localStorage.setItem("rf_theme", dark ? "dark" : "light");
+      });
+
+      var historyKey = "rf_prediction_history";
+      var form = document.getElementById("predictForm");
+      var historyList = document.getElementById("historyList");
+      var totalPredictions = document.getElementById("totalPredictions");
+      var clearHistoryBtn = document.getElementById("clearHistory");
+      var rowInput = document.getElementById("row");
+      var loading = document.getElementById("predictLoading");
+
+      function loadHistory() {
+        var items = JSON.parse(localStorage.getItem(historyKey) || "[]");
+        historyList.innerHTML = "";
+        totalPredictions.textContent = items.length;
+        if (!items.length) {
+          historyList.innerHTML = "<li>No predictions yet — run your first forecast above.</li>";
+          return;
+        }
+        items.slice().reverse().forEach(function (entry) {
+          var li = document.createElement("li");
+          li.textContent = entry.time + " · Row " + entry.row + " · " + entry.algo;
+          historyList.appendChild(li);
+        });
+      }
+
+      form.addEventListener("submit", function () {
+        var row = document.getElementById("row").value;
+        var algo = document.getElementById("algo").selectedOptions[0].text;
+        var items = JSON.parse(localStorage.getItem(historyKey) || "[]");
+        items.push({ row: row, algo: algo, time: new Date().toLocaleString() });
+        localStorage.setItem(historyKey, JSON.stringify(items));
+        loading.style.display = "block";
+      });
+
+      document.querySelectorAll(".quick-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          rowInput.value = btn.getAttribute("data-row");
+          rowInput.focus();
+        });
+      });
+
+      clearHistoryBtn.addEventListener("click", function () {
+        localStorage.removeItem(historyKey);
+        loadHistory();
+      });
+
+      loadHistory();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign In — Rainfall Prediction</title>
+  <link href="{% static 'layout/styles/fontawesome-free/css/fontawesome-all.min.css' %}" rel="stylesheet">
+  <link href="{% static 'css/app.css' %}" rel="stylesheet">
+</head>
+<body>
+  <div class="sky-bg" aria-hidden="true"></div>
+
+  <div class="auth-page">
+    <div class="auth-shell">
+      <div class="auth-brand">
+        <h1><i class="fas fa-cloud-rain"></i> Rainfall Hub</h1>
+        <p>Predict tomorrow's weather using machine learning. Sign in to access your personal forecast dashboard.</p>
+        <ul class="auth-features">
+          <li>3 ML algorithms at your fingertips</li>
+          <li>Instant rain probability results</li>
+          <li>Secure account-based access</li>
+        </ul>
+      </div>
+
+      <div class="auth-card">
+        <h2>Sign In</h2>
+        <p class="muted">Enter your credentials to continue.</p>
+        <form method="post">
+          {% csrf_token %}
+          {{ form.non_field_errors }}
+          <div class="field">
+            <label for="{{ form.username.id_for_label }}">Username</label>
+            {{ form.username }}
+            {{ form.username.errors }}
+          </div>
+          <div class="field">
+            <label for="{{ form.password.id_for_label }}">Password</label>
+            {{ form.password }}
+            {{ form.password.errors }}
+          </div>
+          <button class="btn" type="submit"><i class="fas fa-sign-in-alt"></i> Sign In</button>
+        </form>
+        <div class="auth-link">
+          New here? <a href="{% url 'signup' %}">Create an account</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

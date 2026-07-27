@@ -1,0 +1,69 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prediction Result — Rainfall Hub</title>
+  <link href="{% static 'layout/styles/fontawesome-free/css/fontawesome-all.min.css' %}" rel="stylesheet">
+  <link href="{% static 'css/app.css' %}" rel="stylesheet">
+</head>
+<body>
+  <div class="sky-bg" aria-hidden="true"></div>
+
+  <div class="result-page">
+    <section class="card result-card">
+      <div class="result-hero">
+        {% if risk_level == "High" %}
+          <div class="result-icon rain"><i class="fas fa-cloud-showers-heavy"></i></div>
+        {% elif risk_level == "Medium" %}
+          <div class="result-icon rain"><i class="fas fa-cloud-rain"></i></div>
+        {% else %}
+          <div class="result-icon dry"><i class="fas fa-sun"></i></div>
+        {% endif %}
+        <p class="result-text">{{ out }}</p>
+        <p class="muted">Forecast generated using <strong>{{ algo_label }}</strong> on row <strong>{{ row }}</strong>.</p>
+      </div>
+
+      <div class="metric-grid">
+        <div class="metric">
+          <strong>Model</strong>
+          <span>{{ algo_label }}</span>
+        </div>
+        <div class="metric">
+          <strong>Row ID</strong>
+          <span>{{ row }}</span>
+        </div>
+        <div class="metric">
+          <strong>Rain</strong>
+          <span>{{ rain_probability }}%</span>
+        </div>
+        <div class="metric">
+          <strong>No Rain</strong>
+          <span>{{ no_rain_probability }}%</span>
+        </div>
+        <div class="metric">
+          <strong>Risk Level</strong>
+          <span class="risk-{% if risk_level == 'High' %}high{% elif risk_level == 'Medium' %}medium{% else %}low{% endif %}">{{ risk_level }}</span>
+        </div>
+      </div>
+
+      <div class="bar-wrap">
+        <div class="bar-label">
+          <span>Rain probability</span>
+          <span>{{ rain_probability }}%</span>
+        </div>
+        <div class="bar">
+          <div class="bar-fill" style="width: {{ rain_probability }}%;"></div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <a class="btn" href="{% url 'home' %}"><i class="fas fa-redo"></i> New Prediction</a>
+        <a class="btn btn-outline" href="{% url 'logout' %}"><i class="fas fa-sign-out-alt"></i> Logout</a>
+        <button class="btn btn-outline" onclick="window.print()" type="button"><i class="fas fa-print"></i> Print</button>
+      </div>
+    </section>
+  </div>
+</body>
+</html>
